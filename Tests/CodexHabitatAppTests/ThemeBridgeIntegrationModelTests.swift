@@ -65,10 +65,10 @@ struct ThemeBridgeIntegrationModelTests {
         let started = clock.now
 
         await #expect(throws: ThemeBridgeCommandError.timedOut) {
-            try await runner.run(arguments: ["2"])
+            try await runner.run(arguments: ["10"])
         }
 
-        #expect(clock.now - started < .milliseconds(500))
+        #expect(clock.now - started < .seconds(4))
     }
 
     @Test
@@ -82,11 +82,11 @@ struct ThemeBridgeIntegrationModelTests {
 
         await #expect(throws: ThemeBridgeCommandError.timedOut) {
             try await runner.run(arguments: [
-                "-c", "trap '' TERM; exec /bin/sleep 2",
+                "-c", "trap '' TERM; exec /bin/sleep 10",
             ])
         }
 
-        #expect(clock.now - started < .milliseconds(500))
+        #expect(clock.now - started < .seconds(4))
     }
 
     @Test

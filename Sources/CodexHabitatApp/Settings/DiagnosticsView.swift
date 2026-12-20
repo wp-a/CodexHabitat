@@ -14,7 +14,7 @@ struct DiagnosticsView: View {
     @State private var confirmsRestore = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 18) {
             SettingsGroup("Checks") {
                 diagnosticRow(
                     "Codex connection",
@@ -23,6 +23,7 @@ struct DiagnosticsView: View {
                 ) {
                     Task { await diagnostics.testConnection() }
                 }
+                Divider().opacity(0.6)
                 diagnosticRow(
                     "Resource library",
                     status: diagnostics.resourceStatus,
@@ -31,8 +32,6 @@ struct DiagnosticsView: View {
                     Task { await diagnostics.validateResources() }
                 }
             }
-
-            Divider()
 
             SettingsGroup("Recovery") {
                 LabeledContent(L10n.text("Official appearance")) {
@@ -66,8 +65,6 @@ struct DiagnosticsView: View {
                     Text(L10n.text("Codex will close and reopen normally. Unsaved composer text may be lost."))
                 }
             }
-
-            Divider()
 
             SettingsGroup("Local data") {
                 if let status = diagnostics.localDataStatus {

@@ -18,13 +18,12 @@ struct IntegrationsSettingsView: View {
                     Label(L10n.text("Auto-detect"), systemImage: "antenna.radiowaves.left.and.right")
                         .foregroundStyle(.secondary)
                 }
+                Divider().opacity(0.6)
                 LabeledContent(L10n.text("Access mode")) {
                     Label(L10n.text("Read only"), systemImage: "lock.fill")
                         .foregroundStyle(.green)
                 }
             }
-
-            Divider()
 
             SettingsGroup("Codex native theme") {
                 Picker(L10n.text("Variant"), selection: $codexVariant) {
@@ -46,8 +45,6 @@ struct IntegrationsSettingsView: View {
                     }
                 }
             }
-
-            Divider()
 
             SettingsGroup("Deep appearance bridge") {
                 LabeledContent(L10n.text("Helper")) {

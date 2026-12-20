@@ -15,14 +15,18 @@ timers work offline and do not require an account.
 
 ## What is included
 
-- A non-activating desktop overlay with existing Codex pets and deterministic
-  animation state mapping.
+- A non-activating desktop overlay with four bundled 9-state animated pixel
+  companions (`544 × 648` atlases, crisp 2× integer rendering at `136 × 144`)
+  and deterministic animation state mapping.
 - Exact sanitized Codex activity when the local control socket is available,
-  with an explicitly labelled metadata-only estimate when it is not.
+  with an explicitly labelled metadata-only estimate when it is not, plus a
+  read-only Multi-Agent Radar and 7-day coding pulse chart across local Codex,
+  Claude Code, and Antigravity sessions.
 - Status, latest-request Token count, request context utilization, recent
-  60-second output, and account quota widgets in the default compact rail.
-  Task-cumulative Token use remains available as secondary help text. Clock,
-  Pomodoro, and countdown remain optional.
+  60-second output, and account quota widgets in a content-fitted compact glass
+  rail. Task-cumulative Token use remains available as secondary help text.
+  Clock, Pomodoro, and countdown remain optional, with user-customizable widget
+  ordering and configurable Pomodoro/countdown durations.
 - A right-anchored pet overlay that is approximately 136 x 144 collapsed and
   324 x 144 expanded at 100% scale, without an invisible interaction region.
 - Reliable whole-pet dragging, temporary move mode for click-through layouts,
@@ -63,7 +67,11 @@ and sports directions. Every theme has original local bitmap art and one of
 nine compiler-owned style families; families change geometry, borders,
 material, density, and scrims rather than only swapping colors.
 
-![Build 15 native theme gallery](docs/qa/screenshots/2026-07-27-build15/gallery-zh-dark-wide-build15.png)
+![Codex Habitat dashboard](docs/screenshots/habitat-dashboard-dark.png)
+
+<p align="center">
+  <img src="docs/screenshots/overlay-hud.png" width="420" alt="Codex Habitat floating desktop HUD and Cyber Neko companion">
+</p>
 
 Theme Studio accepts local, single-frame images only. Input is signature
 checked, dimension and pixel bounded, oriented, downsampled, and re-encoded.
@@ -155,9 +163,8 @@ hash mismatches are rejected before atomic installation.
 - [`macOS v1 QA checklist`](docs/qa/macos-v1-checklist.md)
 - [`Phase 3 readiness`](docs/qa/phase3-readiness.md)
 - [`Codex runtime compatibility`](docs/qa/codex-runtime-compatibility.md)
-- [`Build 15 native localization and layout screenshots`](docs/qa/screenshots/2026-07-27-build15/README.md)
-- [`native theme and overlay screenshots`](docs/qa/screenshots/2026-07-17/README.md)
-- [`polished theme prototype screenshots`](docs/qa/screenshots/2026-07-18/README.md)
+- [`Habitat dashboard showcase`](docs/screenshots/habitat-dashboard-dark.png)
+- [`Desktop overlay HUD showcase`](docs/screenshots/overlay-hud.png)
 - [`theme asset provenance`](docs/qa/theme-asset-provenance.md)
 - [`visual reference notes`](Tests/VisualReferences/README.md)
 - [`other asset provenance`](docs/asset-provenance.md)

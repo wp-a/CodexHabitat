@@ -35,18 +35,18 @@ struct PetView: View {
 
             if let speech = model.speechBubble {
                 CompanionSpeechBubble(text: speech, accentColor: accentColor)
-                    .padding(.top, 3)
-                    .padding(.horizontal, 4)
+                    .padding(.top, 2)
+                    .padding(.horizontal, 3)
                     .transition(
                         model.reduceMotion
                             ? .opacity
-                            : .scale(scale: 0.85, anchor: .bottom).combined(with: .opacity)
+                            : .scale(scale: 0.88, anchor: .bottom).combined(with: .opacity)
                     )
                     .allowsHitTesting(false)
             }
         }
         .animation(
-            model.reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.72),
+            model.reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.76),
             value: model.speechBubble
         )
         .frame(width: model.overlaySize.width, height: model.overlaySize.height)
@@ -57,39 +57,46 @@ struct PetView: View {
     @ViewBuilder
     private var ambientAura: some View {
         let tint = auraColor
-        RadialGradient(
-            colors: [
-                tint.opacity(auraOpacity),
-                tint.opacity(auraOpacity * 0.28),
-                .clear,
-            ],
-            center: .init(x: 0.5, y: 0.62),
-            startRadius: 4,
-            endRadius: 56
-        )
+        ZStack(alignment: .bottom) {
+            RadialGradient(
+                colors: [
+                    tint.opacity(auraOpacity),
+                    tint.opacity(auraOpacity * 0.22),
+                    .clear,
+                ],
+                center: .init(x: 0.5, y: 0.64),
+                startRadius: 3,
+                endRadius: 46
+            )
+            Ellipse()
+                .fill(tint.opacity(auraOpacity * 0.65))
+                .frame(width: 58, height: 10)
+                .blur(radius: 5)
+                .padding(.bottom, 16)
+        }
     }
 
     private var auraColor: Color {
         switch model.snapshot.activity {
         case .working: accentColor
-        case .succeeded: .green
-        case .attention: .orange
-        case .failed: .red
+        case .succeeded: Color(nsColor: .systemGreen)
+        case .attention: Color(nsColor: .systemOrange)
+        case .failed: Color(nsColor: .systemRed)
         case .resting, .offline: accentColor
         }
     }
 
     private var auraOpacity: Double {
         if model.reactionAnimation != nil {
-            return 0.34
+            return 0.24
         }
         return switch model.snapshot.activity {
-        case .working: 0.28
-        case .succeeded: 0.30
-        case .attention: 0.24
-        case .failed: 0.26
-        case .resting: 0.12
-        case .offline: 0.05
+        case .working: 0.20
+        case .succeeded: 0.22
+        case .attention: 0.18
+        case .failed: 0.20
+        case .resting: 0.08
+        case .offline: 0.03
         }
     }
 }
@@ -97,24 +104,57 @@ struct PetView: View {
 struct CompanionSpeechBubble: View {
     let text: String
     let accentColor: Color
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        Text(text)
-            .font(.system(size: 9.5, weight: .semibold, design: .rounded))
-            .foregroundStyle(.white)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3.5)
-            .background {
-                Capsule(style: .continuous)
-                    .fill(Color.black.opacity(0.82))
-                    .overlay {
+        VStack(spacing: 0) {
+            Text(text)
+                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                .foregroundStyle(Color.white.opacity(0.96))
+                .lineLimit(1)
+                .minimumScaleFactor(0.78)
+                .padding(.horizontal, 8.5)
+                .padding(.vertical, 4)
+                .background {
+                    ZStack {
+                        if !reduceTransparency {
+                            Capsule(style: .continuous)
+                                .fill(.ultraThinMaterial)
+                        }
                         Capsule(style: .continuous)
-                            .stroke(accentColor.opacity(0.65), lineWidth: 1)
+                            .fill(Color(red: 0.06, green: 0.08, blue: 0.13).opacity(reduceTransparency ? 0.96 : 0.84))
+                        Capsule(style: .continuous)
+                            .strokeBorder(
+                                LinearGradient(
+                                    colors: [
+                                        Color.white.opacity(0.28),
+                                        accentColor.opacity(0.55),
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                ),
+                                lineWidth: 0.9
+                            )
                     }
-            }
-            .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
+                }
+
+            SpeechBubbleTail()
+                .fill(Color(red: 0.06, green: 0.08, blue: 0.13).opacity(reduceTransparency ? 0.96 : 0.86))
+                .frame(width: 8, height: 4)
+                .offset(y: -0.5)
+        }
+        .shadow(color: .black.opacity(0.30), radius: 5, y: 2)
+    }
+}
+
+private struct SpeechBubbleTail: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        path.closeSubpath()
+        return path
     }
 }
 
@@ -126,22 +166,22 @@ private struct PetReactionSparkleBurst: View {
     var body: some View {
         ZStack {
             Image(systemName: "sparkles")
-                .font(.system(size: 13, weight: .bold))
+                .font(.system(size: 11.5, weight: .bold))
                 .foregroundStyle(tint)
-                .offset(x: popped ? -38 : -20, y: popped ? -36 : -14)
+                .offset(x: popped ? -34 : -18, y: popped ? -32 : -12)
             Image(systemName: "heart.fill")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(.pink)
-                .offset(x: popped ? 36 : 18, y: popped ? -40 : -16)
-            Image(systemName: "sparkle")
                 .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(.yellow)
-                .offset(x: popped ? 30 : 14, y: popped ? 8 : 2)
+                .foregroundStyle(Color(red: 1.0, green: 0.42, blue: 0.62))
+                .offset(x: popped ? 33 : 16, y: popped ? -35 : -14)
+            Image(systemName: "sparkle")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(tint.opacity(0.85))
+                .offset(x: popped ? 27 : 12, y: popped ? 6 : 1)
         }
-        .opacity(popped ? 0.95 : 0.2)
-        .scaleEffect(popped ? 1.06 : 0.65)
+        .opacity(popped ? 0.92 : 0.15)
+        .scaleEffect(popped ? 1.04 : 0.65)
         .onAppear {
-            withAnimation(.spring(response: 0.36, dampingFraction: 0.62)) {
+            withAnimation(.spring(response: 0.34, dampingFraction: 0.66)) {
                 popped = true
             }
         }
@@ -156,13 +196,13 @@ struct HabitatPetPressFeedback: ViewModifier {
     func body(content: Content) -> some View {
         content
             .scaleEffect(
-                x: isPressed && !reduceMotion ? 1.05 : 1,
-                y: isPressed && !reduceMotion ? 0.92 : 1,
+                x: isPressed && !reduceMotion ? 1.04 : 1,
+                y: isPressed && !reduceMotion ? 0.93 : 1,
                 anchor: .bottom
             )
-            .opacity(isPressed ? 0.90 : 1)
+            .opacity(isPressed ? 0.92 : 1)
             .animation(
-                reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.62),
+                reduceMotion ? nil : .spring(response: 0.20, dampingFraction: 0.66),
                 value: isPressed
             )
     }

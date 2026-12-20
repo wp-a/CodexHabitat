@@ -20,11 +20,7 @@ struct OnboardingView: View {
 
     private var header: some View {
         HStack(spacing: 14) {
-            Image(systemName: "pawprint.fill")
-                .font(.system(size: 25, weight: .semibold))
-                .foregroundStyle(.cyan)
-                .frame(width: 42, height: 42)
-                .background(.cyan.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+            HabitatIconBadge(symbol: "sparkles", tint: .accentColor, size: 40)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(L10n.text("Codex Habitat"))
@@ -149,16 +145,25 @@ struct OnboardingView: View {
                                 set: { model.setWidget(widget.id, enabled: $0) }
                             )
                         ) {
-                            Label(L10n.text(widget.displayName), systemImage: widget.systemImage)
-                                .font(.body.weight(.medium))
+                            HStack(spacing: 10) {
+                                HabitatIconBadge(symbol: widget.systemImage, tint: .accentColor, size: 28)
+                                Text(L10n.text(widget.displayName))
+                                    .font(.body.weight(.medium))
+                            }
                         }
                         .toggleStyle(.switch)
+                        .padding(.horizontal, 16)
                         .padding(.vertical, 10)
                         .accessibilityIdentifier("onboarding.widgets.\(widget.id.rawValue)")
                         if index < WidgetRegistry.builtIn.descriptors.count - 1 {
                             Divider()
+                                .padding(.leading, 54)
+                                .opacity(0.65)
                         }
                     }
+                }
+                .background {
+                    HabitatCardSurface(cornerRadius: 12)
                 }
             }
             .padding(24)

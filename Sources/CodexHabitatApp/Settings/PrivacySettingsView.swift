@@ -11,12 +11,13 @@ struct PrivacySettingsView: View {
         ) {
             SettingsGroup("Data access") {
                 privacyRow("Cloud account", value: "Not required", symbol: "person.crop.circle.badge.xmark")
+                Divider().opacity(0.6)
                 privacyRow("Prompts and responses", value: "Never read", symbol: "text.badge.xmark")
+                Divider().opacity(0.6)
                 privacyRow("Project files", value: "Never read", symbol: "folder.badge.minus")
+                Divider().opacity(0.6)
                 privacyRow("Diagnostics", value: "Local and redacted", symbol: "checkmark.shield.fill")
             }
-
-            Divider()
 
             SettingsGroup("First run") {
                 Button(action: model.restartOnboarding) {
@@ -24,8 +25,6 @@ struct PrivacySettingsView: View {
                 }
                 .accessibilityIdentifier("privacy.restart-onboarding")
             }
-
-            Divider()
 
             DiagnosticsView()
         }

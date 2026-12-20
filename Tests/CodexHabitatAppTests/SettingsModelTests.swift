@@ -343,7 +343,7 @@ func bundledPetsAreValidAndSelectedOnFreshLiveConfiguration() async throws {
     #expect(model.settings.selectedPetID == "cyber-neko")
     for entry in model.validPets {
         #expect(entry.status == .valid)
-        #expect(entry.atlas == PetAtlasMetadata(pixelWidth: 272, pixelHeight: 324, columns: 8, rows: 9))
+        #expect(entry.atlas == PetAtlasMetadata(pixelWidth: 544, pixelHeight: 648, columns: 8, rows: 9))
     }
 }
 

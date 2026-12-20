@@ -641,15 +641,45 @@ final class HabitatAppModel: ObservableObject {
     }
 
     func setWidget(_ id: WidgetIdentifier, enabled: Bool) {
+        guard WidgetIdentifier.allCases.contains(id) else { return }
         updateSettings { settings in
-            var enabledWidgets = Set(settings.widgetOrder)
             if enabled {
-                enabledWidgets.insert(id)
+                if !settings.widgetOrder.contains(id) {
+                    settings.widgetOrder.append(id)
+                }
             } else {
-                enabledWidgets.remove(id)
+                settings.widgetOrder.removeAll { $0 == id }
             }
-            settings.widgetOrder = WidgetIdentifier.allCases.filter(enabledWidgets.contains)
         }
+    }
+
+    func moveWidget(_ id: WidgetIdentifier, offset: Int) {
+        guard offset != 0 else { return }
+        updateSettings { settings in
+            guard let currentIndex = settings.widgetOrder.firstIndex(of: id) else { return }
+            let targetIndex = min(max(currentIndex + offset, 0), settings.widgetOrder.count - 1)
+            guard targetIndex != currentIndex else { return }
+            var reordered = settings.widgetOrder
+            let item = reordered.remove(at: currentIndex)
+            reordered.insert(item, at: targetIndex)
+            settings.widgetOrder = reordered
+        }
+    }
+
+    func resetDefaultWidgets() {
+        updateSettings { $0.widgetOrder = HabitatSettings.default.widgetOrder }
+    }
+
+    func setPomodoroFocusMinutes(_ minutes: Int) {
+        updateSettings { $0.pomodoroFocusMinutes = min(max(minutes, 1), 120) }
+    }
+
+    func setPomodoroRestMinutes(_ minutes: Int) {
+        updateSettings { $0.pomodoroRestMinutes = min(max(minutes, 1), 60) }
+    }
+
+    func setCountdownMinutes(_ minutes: Int) {
+        updateSettings { $0.countdownMinutes = min(max(minutes, 1), 180) }
     }
 
     func setScale(_ value: Double) {

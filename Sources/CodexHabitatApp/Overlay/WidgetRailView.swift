@@ -41,7 +41,9 @@ final class WidgetRailModel: ObservableObject {
     @Published private(set) var snapshot: HabitatSnapshot
     @Published private(set) var pomodoroSnapshot: PomodoroSnapshot
     @Published private(set) var countdownSnapshot: CountdownSnapshot
-    let pomodoroConfiguration: PomodoroConfiguration
+    private(set) var pomodoroConfiguration: PomodoroConfiguration
+    private(set) var countdownConfiguration: CountdownConfiguration
+    private let timerClock: any TimerClock
 
     private var pomodoro: PomodoroTimer
     private var countdown: CountdownTimer
@@ -56,6 +58,8 @@ final class WidgetRailModel: ObservableObject {
     ) {
         self.snapshot = snapshot
         pomodoroConfiguration = configuration
+        self.countdownConfiguration = countdownConfiguration
+        self.timerClock = timerClock
         do {
             var timer = try PomodoroTimer(configuration: configuration, clock: timerClock)
             pomodoroSnapshot = timer.snapshot()
@@ -78,6 +82,28 @@ final class WidgetRailModel: ObservableObject {
 
     func apply(_ snapshot: HabitatSnapshot) {
         self.snapshot = snapshot
+    }
+
+    func updateTimerConfigurations(
+        pomodoro nextPomodoro: PomodoroConfiguration,
+        countdown nextCountdown: CountdownConfiguration
+    ) {
+        if nextPomodoro != pomodoroConfiguration, !pomodoroSnapshot.isRunning {
+            if let timer = try? PomodoroTimer(configuration: nextPomodoro, clock: timerClock) {
+                var mutable = timer
+                pomodoroConfiguration = nextPomodoro
+                pomodoroSnapshot = mutable.snapshot()
+                pomodoro = mutable
+            }
+        }
+        if nextCountdown != countdownConfiguration, !countdownSnapshot.isRunning {
+            if let timer = try? CountdownTimer(configuration: nextCountdown, clock: timerClock) {
+                var mutable = timer
+                countdownConfiguration = nextCountdown
+                countdownSnapshot = mutable.snapshot()
+                countdown = mutable
+            }
+        }
     }
 
     func togglePomodoro() {
@@ -172,59 +198,67 @@ struct WidgetRailView: View {
     }
 
     var body: some View {
-        Group {
-            if Self.requiresScrolling(for: resolvedWidgets) {
-                ScrollView(.vertical) { rows }
-                    .scrollIndicators(.hidden)
-            } else {
-                rows
+        let cardHeight = Self.fittedRailHeight(for: resolvedWidgets)
+        ZStack(alignment: .bottom) {
+            Group {
+                if Self.requiresScrolling(for: resolvedWidgets) {
+                    ScrollView(.vertical) { rows }
+                        .scrollIndicators(.hidden)
+                } else {
+                    rows
+                }
             }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .frame(
+                width: HabitatOverlayLayout.widgetRailSize.width,
+                height: cardHeight
+            )
+            .foregroundStyle(textColor)
+            .background {
+                hudGlassBackground
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.24),
+                                accentColor.opacity(0.28),
+                                textColor.opacity(0.08),
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.9
+                    )
+                    .allowsHitTesting(false)
+            }
+            .shadow(color: .black.opacity(0.24), radius: 6, y: 2.5)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
         .frame(
             width: HabitatOverlayLayout.widgetRailSize.width,
-            height: HabitatOverlayLayout.widgetRailSize.height
+            height: HabitatOverlayLayout.widgetRailSize.height,
+            alignment: .bottom
         )
-        .foregroundStyle(textColor)
-        .background {
-            hudGlassBackground
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(0.22),
-                            accentColor.opacity(0.36),
-                            textColor.opacity(0.11),
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
-                .allowsHitTesting(false)
-        }
-        .shadow(color: .black.opacity(0.26), radius: 5, y: 2)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.text("Habitat widgets"))
     }
 
     @ViewBuilder
     private var hudGlassBackground: some View {
-        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         ZStack {
             if !reduceTransparency {
                 shape.fill(.ultraThinMaterial)
             }
-            shape.fill(panelColor.opacity(reduceTransparency ? 0.98 : 0.86))
+            shape.fill(panelColor.opacity(reduceTransparency ? 0.98 : 0.88))
             shape.fill(
                 LinearGradient(
                     colors: [
-                        accentColor.opacity(0.13),
-                        panelAltColor.opacity(0.08),
+                        accentColor.opacity(0.09),
+                        panelAltColor.opacity(0.05),
                         .clear,
                     ],
                     startPoint: .topLeading,
@@ -246,6 +280,10 @@ struct WidgetRailView: View {
                 }
             }
         }
+    }
+
+    static func fittedRailHeight(for widgets: [WidgetIdentifier]) -> CGFloat {
+        min(HabitatOverlayLayout.widgetRailSize.height, max(35, contentHeight(for: widgets)))
     }
 
     static func requiresScrolling(for widgets: [WidgetIdentifier]) -> Bool {
@@ -322,11 +360,14 @@ struct WidgetRailView: View {
     }
 
     private var usageRow: some View {
-        WidgetRow(
+        let rowTint = usagePercent >= 90
+            ? errorColor
+            : (usagePercent >= 75 ? attentionColor : accentColor.opacity(0.86))
+        return WidgetRow(
             systemImage: selectedRateLimit?.usedPercent != nil
                 ? "gauge.with.dots.needle.50percent"
                 : "sum",
-            tint: secondaryColor,
+            tint: rowTint,
             hoverTint: textColor
         ) {
             if selectedRateLimit?.usedPercent != nil {
@@ -343,7 +384,7 @@ struct WidgetRailView: View {
 
                 Text(usageValue)
                     .font(.system(size: 10.5, weight: .semibold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(textColor.opacity(0.86))
+                    .foregroundStyle(textColor.opacity(0.90))
                     .contentTransition(.numericText())
                     .frame(minWidth: 32, alignment: .trailing)
             } else if let cumulative = model.snapshot.tokenMetrics?.taskCumulativeTokens {
@@ -373,15 +414,15 @@ struct WidgetRailView: View {
     }
 
     private var tokenRow: some View {
-        WidgetRow(systemImage: "sparkles.rectangle.stack.fill", tint: accentColor, hoverTint: textColor) {
+        WidgetRow(systemImage: "sparkles.rectangle.stack.fill", tint: accentColor.opacity(0.90), hoverTint: textColor) {
             Text(L10n.text("Latest request"))
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(mutedTextColor)
                 .lineLimit(1)
             Spacer(minLength: 2)
             Text(tokenValue)
-                .font(.system(size: 11.5, weight: .semibold, design: .rounded).monospacedDigit())
-                .foregroundStyle(textColor.opacity(0.95))
+                .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
+                .foregroundStyle(tokenValue == "--" ? mutedTextColor : textColor.opacity(0.95))
                 .contentTransition(.numericText())
                 .lineLimit(1)
         }
@@ -393,12 +434,15 @@ struct WidgetRailView: View {
     }
 
     private var contextRow: some View {
-        WidgetRow(systemImage: "cpu.fill", tint: attentionColor, hoverTint: textColor) {
+        let rowTint = contextPercent >= 90
+            ? errorColor
+            : (contextPercent >= 75 ? attentionColor : accentColor.opacity(0.84))
+        return WidgetRow(systemImage: "cpu.fill", tint: rowTint, hoverTint: textColor) {
             if model.snapshot.tokenMetrics?.contextUsedPercent != nil {
                 HabitatMiniProgressBar(
                     percent: contextPercent,
-                    normalTint: attentionColor,
-                    secondaryTint: accentColor,
+                    normalTint: accentColor,
+                    secondaryTint: secondaryColor,
                     warningTint: attentionColor,
                     dangerTint: errorColor,
                     trackTint: textColor.opacity(0.12)
@@ -417,7 +461,7 @@ struct WidgetRailView: View {
                 .foregroundStyle(
                     model.snapshot.tokenMetrics?.contextUsedPercent == nil
                         ? mutedTextColor
-                        : textColor.opacity(0.88)
+                        : textColor.opacity(0.90)
                 )
                 .contentTransition(.numericText())
                 .frame(width: 32, alignment: .trailing)
@@ -425,7 +469,7 @@ struct WidgetRailView: View {
     }
 
     private var speedRow: some View {
-        WidgetRow(systemImage: "waveform.path.ecg", tint: .mint, hoverTint: textColor) {
+        WidgetRow(systemImage: "waveform.path.ecg", tint: accentColor.opacity(0.84), hoverTint: textColor) {
             Text(L10n.text("Recent 60s output"))
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(mutedTextColor)
@@ -433,7 +477,7 @@ struct WidgetRailView: View {
             Spacer(minLength: 2)
             Text(speedValue)
                 .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
-                .foregroundStyle(speedValue == "--" ? mutedTextColor : .mint)
+                .foregroundStyle(speedValue == "--" ? mutedTextColor : textColor.opacity(0.94))
                 .contentTransition(.numericText())
                 .lineLimit(1)
         }
@@ -443,7 +487,7 @@ struct WidgetRailView: View {
     }
 
     private var clockRow: some View {
-        WidgetRow(systemImage: "clock.fill", tint: attentionColor, hoverTint: textColor) {
+        WidgetRow(systemImage: "clock.fill", tint: accentColor.opacity(0.82), hoverTint: textColor) {
             HabitatClockText(uses24HourClock: uses24HourClock)
             Spacer(minLength: 0)
         }
@@ -451,7 +495,7 @@ struct WidgetRailView: View {
 
     private var pomodoroRow: some View {
         let isRest = model.pomodoroSnapshot.phase == .rest
-        let phaseTint = isRest ? secondaryColor : errorColor
+        let phaseTint = isRest ? secondaryColor : accentColor
         return HStack(spacing: 8) {
             ZStack {
                 Circle()

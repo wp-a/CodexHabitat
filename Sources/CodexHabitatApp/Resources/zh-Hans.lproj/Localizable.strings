@@ -633,3 +633,11 @@
 "XP" = "经验";
 "Yum! Energy +18% · +50 XP" = "啊呜！能量 +18% · +50 XP";
 "Zero bugs today!" = "摸摸头，Bug 全退散！";
+"Reset defaults" = "恢复默认顺序";
+"Move up" = "上移";
+"Move down" = "下移";
+"Timer durations" = "计时时长配置";
+"Focus duration" = "番茄专注时长";
+"Rest duration" = "番茄休息时长";
+"Countdown duration" = "倒计时默认时长";
+"%d min" = "%d 分钟";

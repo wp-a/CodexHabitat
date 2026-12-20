@@ -14,9 +14,8 @@ acceptance. It is not yet a notarized public release.
   and wide/narrow/compact viewports; 24 interaction matrices covered hover,
   active, focus-visible, composer focus-within, and reduced motion with zero
   external requests. Minimum text and control contrast were 6.0615:1 and
-  4.5224:1, maximum task-reading artwork leak was 0.0718, and the complete
-  visual evidence is archived in
-  [`screenshots/2026-07-30-premium-codex-themes/`](screenshots/2026-07-30-premium-codex-themes/README.md).
+  4.5224:1, maximum task-reading artwork leak was 0.0718, and representative
+  current UI screenshots are tracked in [`../screenshots/`](../screenshots/).
 - The payload-enabled pinned-browser suite passed 2 of 2 tests with no skip,
   including the explicit request-card, editorial-response, code, and tool
   surface opacity contract across the complete 144-scene matrix.
@@ -40,8 +39,9 @@ acceptance. It is not yet a notarized public release.
   `/Applications` symlink, and detached cleanly.
 - DMG SHA-256:
   `6d5ace41c1f366e0ba82fd8b0656bc2abc8210b730bcc1f80867167743fa01a5`.
-- Build 15 native localization and layout evidence is archived in
-  [`screenshots/2026-07-27-build15/`](screenshots/2026-07-27-build15/README.md).
+- Native localization and layout showcase screenshots are tracked in
+  [`../screenshots/`](../screenshots/); bulk raw QA screenshot batches are
+  excluded via `.gitignore` (`docs/qa/screenshots/`) to keep the repository lightweight.
 - The exact `26.715.52143` compatibility profile passed read-only identity,
   profile, compiler, coordinator, and health-gate tests. Unknown gaps and later
   Codex versions fail closed before restart or injection.

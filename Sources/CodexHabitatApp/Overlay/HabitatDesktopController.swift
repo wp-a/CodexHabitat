@@ -274,8 +274,21 @@ final class HabitatDesktopController: ObservableObject {
             }
         }
         if needsNewContent, let overlay {
+            let resolvedTimers = Self.resolvedTimerConfigurations(
+                for: theme,
+                settings: settings
+            )
             if renderedThemeID != theme.id {
-                widgetModel = Self.widgetModel(for: theme, snapshot: currentSnapshot)
+                widgetModel = WidgetRailModel(
+                    snapshot: currentSnapshot,
+                    configuration: resolvedTimers.pomodoro,
+                    countdownConfiguration: resolvedTimers.countdown
+                )
+            } else {
+                widgetModel.updateTimerConfigurations(
+                    pomodoro: resolvedTimers.pomodoro,
+                    countdown: resolvedTimers.countdown
+                )
             }
             let petModel = HabitatOverlayModel(
                 initialSnapshot: currentSnapshot,
@@ -316,6 +329,11 @@ final class HabitatDesktopController: ObservableObject {
         renderedThemeID = theme.id
         renderedScale = scale
         renderedReduceMotion = reduceMotion
+        let resolvedTimers = Self.resolvedTimerConfigurations(for: theme, settings: settings)
+        widgetModel.updateTimerConfigurations(
+            pomodoro: resolvedTimers.pomodoro,
+            countdown: resolvedTimers.countdown
+        )
         if widgetsChanged, !needsNewPanel {
             cancelExpansionAnimation()
             presentation.containerWidth = layout.containerSize.width
@@ -469,7 +487,7 @@ final class HabitatDesktopController: ObservableObject {
         let interval = expansionFrameInterval
         expansionTask = Task { @MainActor [weak self] in
             let clock = ContinuousClock()
-            let start = clock.now
+            var animationStart: ContinuousClock.Instant?
             while true {
                 do {
                     try await Task.sleep(for: .seconds(interval))
@@ -477,7 +495,17 @@ final class HabitatDesktopController: ObservableObject {
                     return
                 }
                 guard let self, self.expansionGeneration == generation else { return }
-                let progress = min(1, (clock.now - start) / .seconds(duration))
+                let now = clock.now
+                let start: ContinuousClock.Instant
+                if let existing = animationStart {
+                    start = existing
+                } else {
+                    let firstStep = min(interval, duration * 0.25)
+                    let initialAnchor = now - .seconds(firstStep)
+                    animationStart = initialAnchor
+                    start = initialAnchor
+                }
+                let progress = min(1, (now - start) / .seconds(duration))
                 let eased = 1 - pow(1 - progress, 3)
                 let width = progress >= 1
                     ? targetWidth
@@ -718,12 +746,17 @@ final class HabitatDesktopController: ObservableObject {
         )
     }
 
-    private static func widgetModel(
+    private static func resolvedTimerConfigurations(
         for theme: HabitatThemeDescriptor,
-        snapshot: HabitatSnapshot
-    ) -> WidgetRailModel {
-        var pomodoro = PomodoroConfiguration()
-        var countdown = CountdownConfiguration()
+        settings: HabitatSettings
+    ) -> (pomodoro: PomodoroConfiguration, countdown: CountdownConfiguration) {
+        var pomodoro = PomodoroConfiguration(
+            focusSeconds: min(max(settings.pomodoroFocusMinutes, 1), 120) * 60,
+            restSeconds: min(max(settings.pomodoroRestMinutes, 1), 60) * 60
+        )
+        var countdown = CountdownConfiguration(
+            durationSeconds: min(max(settings.countdownMinutes, 1), 180) * 60
+        )
         for widget in theme.widgets {
             switch widget.configuration {
             case let .pomodoro(configuration):
@@ -739,11 +772,7 @@ final class HabitatDesktopController: ObservableObject {
                 continue
             }
         }
-        return WidgetRailModel(
-            snapshot: snapshot,
-            configuration: pomodoro,
-            countdownConfiguration: countdown
-        )
+        return (pomodoro, countdown)
     }
 
     private func resolvedReduceMotion(_ preference: ReduceMotionPreference) -> Bool {
@@ -927,11 +956,20 @@ private struct HabitatDesktopView: View {
                 )
                 .clipped()
             } else {
-                Image(systemName: "pawprint.fill")
-                    .font(.system(size: 44, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityLabel(L10n.text("Codex Habitat pet unavailable"))
+                ZStack {
+                    Circle()
+                        .fill(Color(habitatHex: theme.panelHex).opacity(0.65))
+                        .frame(width: 56, height: 56)
+                        .overlay {
+                            Circle()
+                                .strokeBorder(Color(habitatHex: theme.accentHex).opacity(0.28), lineWidth: 1)
+                        }
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(Color(habitatHex: theme.accentHex).opacity(0.85))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityLabel(L10n.text("Codex Habitat pet unavailable"))
             }
 
             if !presentation.isWidgetRailExpanded {

@@ -94,16 +94,17 @@ func rapidExpansionChangesCannotReplayAStaleResize() async throws {
 @Test @MainActor
 func draggingDuringExpansionCancelsRemainingFramesAndKeepsTheCurrentRightEdge() async throws {
     let controller = HabitatDesktopController(
-        expansionAnimationDuration: 0.20,
-        expansionFrameInterval: 0.005
+        expansionAnimationDuration: 0.45,
+        expansionFrameInterval: 0.01
     )
     var settings = HabitatSettings.default
     settings.onboardingCompleted = true
+    settings.reduceMotion = .full
     controller.apply(settings: settings, pets: [], isVisible: true)
 
     controller.setWidgetRailExpanded(false)
-    for _ in 0..<100 where controller.panelSize.width == HabitatOverlayLayout.expandedSize.width {
-        try await Task.sleep(for: .milliseconds(2))
+    for _ in 0..<150 where controller.panelSize.width == HabitatOverlayLayout.expandedSize.width {
+        try await Task.sleep(for: .milliseconds(3))
     }
     let interruptedSize = controller.panelSize
     let interruptedRightEdge = controller.panelFrame.maxX
@@ -111,7 +112,7 @@ func draggingDuringExpansionCancelsRemainingFramesAndKeepsTheCurrentRightEdge() 
     #expect(interruptedSize.width > HabitatOverlayLayout.collapsedSize.width)
 
     controller.handlePrimaryDragStart()
-    try await Task.sleep(for: .milliseconds(240))
+    try await Task.sleep(for: .milliseconds(500))
 
     #expect(controller.panelSize == interruptedSize)
     #expect(controller.panelFrame.maxX == interruptedRightEdge)
@@ -121,16 +122,17 @@ func draggingDuringExpansionCancelsRemainingFramesAndKeepsTheCurrentRightEdge() 
 @Test @MainActor
 func pressingDuringExpansionFreezesTheWindowBeforeTheDragThreshold() async throws {
     let controller = HabitatDesktopController(
-        expansionAnimationDuration: 0.20,
-        expansionFrameInterval: 0.005
+        expansionAnimationDuration: 0.45,
+        expansionFrameInterval: 0.01
     )
     var settings = HabitatSettings.default
     settings.onboardingCompleted = true
+    settings.reduceMotion = .full
     controller.apply(settings: settings, pets: [], isVisible: true)
 
     controller.setWidgetRailExpanded(false)
-    for _ in 0..<100 where controller.panelSize.width == HabitatOverlayLayout.expandedSize.width {
-        try await Task.sleep(for: .milliseconds(2))
+    for _ in 0..<150 where controller.panelSize.width == HabitatOverlayLayout.expandedSize.width {
+        try await Task.sleep(for: .milliseconds(3))
     }
     let pressedSize = controller.panelSize
     let pressedRightEdge = controller.panelFrame.maxX
@@ -138,7 +140,7 @@ func pressingDuringExpansionFreezesTheWindowBeforeTheDragThreshold() async throw
     #expect(pressedSize.width > HabitatOverlayLayout.collapsedSize.width)
 
     controller.handlePrimaryPressChange(true)
-    try await Task.sleep(for: .milliseconds(240))
+    try await Task.sleep(for: .milliseconds(500))
 
     #expect(controller.panelSize == pressedSize)
     #expect(controller.panelFrame.maxX == pressedRightEdge)

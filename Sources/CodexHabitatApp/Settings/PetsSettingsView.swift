@@ -600,14 +600,21 @@ private struct PetPreviewPane: View {
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.82)
                         }
-                        .foregroundStyle(isSelected ? Color.black : .primary)
+                        .foregroundStyle(isSelected ? Color.white : .primary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                         .padding(.horizontal, 6)
                         .background(
-                            isSelected ? accent : Color.primary.opacity(0.07),
+                            isSelected ? Color.accentColor : Color.primary.opacity(0.055),
                             in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                         )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .strokeBorder(
+                                    isSelected ? Color.accentColor.opacity(0.85) : Color.primary.opacity(0.09),
+                                    lineWidth: 1
+                                )
+                        }
                     }
                     .buttonStyle(.plain)
                 }

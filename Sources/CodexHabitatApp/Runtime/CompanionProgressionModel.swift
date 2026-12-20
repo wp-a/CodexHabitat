@@ -31,19 +31,19 @@ enum CompanionScreenSnapPreset: String, CaseIterable, Identifiable, Sendable {
 
     var relativeX: Double {
         switch self {
-        case .notchIsland: 0.58
-        case .topRight: 0.98
-        case .bottomRight: 0.98
-        case .bottomLeft: 0.02
+        case .notchIsland: 0.50
+        case .topRight: 0.985
+        case .bottomRight: 0.985
+        case .bottomLeft: 0.015
         }
     }
 
     var relativeY: Double {
         switch self {
-        case .notchIsland: 0.99
-        case .topRight: 0.96
-        case .bottomRight: 0.04
-        case .bottomLeft: 0.04
+        case .notchIsland: 1.0
+        case .topRight: 0.98
+        case .bottomRight: 0.03
+        case .bottomLeft: 0.03
         }
     }
 }
@@ -110,6 +110,15 @@ struct MultiAgentRadarEntry: Identifiable, Equatable, Sendable {
     let sessionCount: Int
     let todaySessions: Int
     let status: Status
+
+    var shortName: String {
+        switch id {
+        case "codex": "Codex"
+        case "claude": "Claude"
+        case "antigravity": "Antigravity"
+        default: name
+        }
+    }
 }
 
 struct DailyActivityBucket: Identifiable, Equatable, Sendable {
@@ -191,21 +200,32 @@ final class CompanionProgressionStore: ObservableObject {
     @Published private(set) var snapshot = CompanionProgressionSnapshot.placeholder
     private var bonusXP: Int
     private var energyBoost: Int
+    private var baseScannedXP: Int = 120
+    private var baseScannedEnergy: Int = 64
+    private var lastRefreshDate: Date?
     private var refreshTask: Task<Void, Never>?
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
+    private static let minimumRefreshInterval: TimeInterval = 15
 
     private enum StorageKeys {
         static let bonusXP = "habitat.companion.bonusXP"
         static let energyBoost = "habitat.companion.energyBoost"
     }
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         bonusXP = max(0, defaults.integer(forKey: StorageKeys.bonusXP))
-        energyBoost = min(max(defaults.integer(forKey: StorageKeys.energyBoost), 0), 100)
+        energyBoost = min(max(defaults.integer(forKey: StorageKeys.energyBoost), 0), 40)
     }
 
-    func refreshIfNeeded() {
+    func refreshIfNeeded(force: Bool = false) {
         guard refreshTask == nil else { return }
+        if !force,
+           let lastRefreshDate,
+           Date().timeIntervalSince(lastRefreshDate) < Self.minimumRefreshInterval
+        {
+            return
+        }
         let currentBonusXP = bonusXP
         let currentEnergyBoost = energyBoost
         refreshTask = Task { [weak self] in
@@ -216,35 +236,58 @@ final class CompanionProgressionStore: ObservableObject {
                 )
             }.value
             guard let self else { return }
-            self.snapshot = computed
+            self.baseScannedXP = max(0, computed.totalXP - currentBonusXP)
+            self.baseScannedEnergy = max(0, computed.energyPercent - currentEnergyBoost)
+            self.lastRefreshDate = Date()
+            // Re-apply latest live bonusXP / energyBoost in case user interacted while scanning
+            self.snapshot = Self.applyingOverlay(
+                to: computed,
+                baseXP: self.baseScannedXP,
+                bonusXP: self.bonusXP,
+                baseEnergy: self.baseScannedEnergy,
+                energyBoost: self.energyBoost
+            )
             self.refreshTask = nil
         }
     }
 
     func recordCareInteraction(xp: Int, energyDelta: Int) {
-        bonusXP = min(bonusXP + max(0, xp), 500_000)
+        let addedXP = max(0, xp)
+        bonusXP = min(bonusXP + addedXP, 500_000)
         energyBoost = min(max(energyBoost + energyDelta, 0), 40)
         defaults.set(bonusXP, forKey: StorageKeys.bonusXP)
         defaults.set(energyBoost, forKey: StorageKeys.energyBoost)
-        applyCareOverlayToCurrentSnapshot()
+        snapshot = Self.applyingOverlay(
+            to: snapshot,
+            baseXP: baseScannedXP,
+            bonusXP: bonusXP,
+            baseEnergy: baseScannedEnergy,
+            energyBoost: energyBoost
+        )
     }
 
-    private func applyCareOverlayToCurrentSnapshot() {
-        let baseXP = max(0, snapshot.totalXP) + 50
-        let levelInfo = Self.resolveLevel(totalXP: baseXP)
-        let nextEnergy = min(100, snapshot.energyPercent + 18)
-        snapshot = CompanionProgressionSnapshot(
+    nonisolated private static func applyingOverlay(
+        to current: CompanionProgressionSnapshot,
+        baseXP: Int,
+        bonusXP: Int,
+        baseEnergy: Int,
+        energyBoost: Int
+    ) -> CompanionProgressionSnapshot {
+        let resolvedTotalXP = max(0, baseXP) + max(0, bonusXP)
+        let levelInfo = resolveLevel(totalXP: resolvedTotalXP)
+        let resolvedEnergy = min(100, max(0, baseEnergy) + min(max(energyBoost, 0), 40))
+        return CompanionProgressionSnapshot(
             level: levelInfo.level,
             tier: CompanionEvolutionTier.resolve(level: levelInfo.level),
             levelProgress: levelInfo.progress,
-            totalXP: baseXP,
-            streakDays: snapshot.streakDays,
-            energyPercent: nextEnergy,
-            totalSessions: snapshot.totalSessions,
-            totalTokens: snapshot.totalTokens,
-            agents: snapshot.agents,
-            dailyBuckets: snapshot.dailyBuckets,
-            achievements: snapshot.achievements
+            totalXP: resolvedTotalXP,
+            streakDays: current.streakDays,
+            energyPercent: resolvedEnergy,
+            totalSessions: current.totalSessions,
+            totalTokens: current.totalTokens,
+            agents: current.agents,
+            dailyBuckets: current.dailyBuckets,
+            achievements: current.achievements
         )
     }
 
@@ -276,11 +319,14 @@ final class CompanionProgressionStore: ObservableObject {
 
         let codexRoot = home.appending(path: ".codex/sessions", directoryHint: .isDirectory)
         let claudeRoot = home.appending(path: ".claude/projects", directoryHint: .isDirectory)
-        let geminiRoot = home.appending(path: ".gemini/antigravity-cli/brain", directoryHint: .isDirectory)
+        let antigravityRoots = [
+            home.appending(path: ".gemini/antigravity/brain", directoryHint: .isDirectory),
+            home.appending(path: ".gemini/antigravity-cli/brain", directoryHint: .isDirectory),
+        ]
 
         let codexFiles = collectJSONLMetadata(in: codexRoot, maxFiles: 1_500, fileManager: fm)
         let claudeFiles = collectJSONLMetadata(in: claudeRoot, maxFiles: 800, fileManager: fm)
-        let geminiFiles = collectGeminiTranscriptMetadata(in: geminiRoot, fileManager: fm)
+        let geminiFiles = collectAntigravityTranscriptMetadata(in: antigravityRoots, fileManager: fm)
 
         var daySessionCounts: [Date: Int] = [:]
         var hasLateNightSession = false
@@ -474,33 +520,39 @@ final class CompanionProgressionStore: ObservableObject {
         return results
     }
 
-    nonisolated private static func collectGeminiTranscriptMetadata(
-        in brainRoot: URL,
+    nonisolated private static func collectAntigravityTranscriptMetadata(
+        in brainRoots: [URL],
         fileManager: FileManager
     ) -> [FileMeta] {
-        guard let dirs = try? fileManager.contentsOfDirectory(
-            at: brainRoot,
-            includingPropertiesForKeys: [.isDirectoryKey],
-            options: [.skipsHiddenFiles]
-        ) else {
-            return []
-        }
         var results: [FileMeta] = []
-        for dir in dirs.prefix(200) {
-            let transcript = dir.appending(path: ".system_generated/logs/transcript.jsonl")
-            guard let values = try? transcript.resourceValues(forKeys: [
-                .isRegularFileKey, .contentModificationDateKey, .fileSizeKey,
-            ]),
-            values.isRegularFile == true,
-            let modifiedAt = values.contentModificationDate
-            else {
+        var seenConversationIDs = Set<String>()
+        for brainRoot in brainRoots {
+            guard let dirs = try? fileManager.contentsOfDirectory(
+                at: brainRoot,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: [.skipsHiddenFiles]
+            ) else {
                 continue
             }
-            results.append(FileMeta(
-                url: transcript,
-                modifiedAt: modifiedAt,
-                size: UInt64(max(0, values.fileSize ?? 0))
-            ))
+            for dir in dirs.prefix(250) {
+                guard seenConversationIDs.insert(dir.lastPathComponent).inserted else {
+                    continue
+                }
+                let transcript = dir.appending(path: ".system_generated/logs/transcript.jsonl")
+                guard let values = try? transcript.resourceValues(forKeys: [
+                    .isRegularFileKey, .contentModificationDateKey, .fileSizeKey,
+                ]),
+                values.isRegularFile == true,
+                let modifiedAt = values.contentModificationDate
+                else {
+                    continue
+                }
+                results.append(FileMeta(
+                    url: transcript,
+                    modifiedAt: modifiedAt,
+                    size: UInt64(max(0, values.fileSize ?? 0))
+                ))
+            }
         }
         return results
     }

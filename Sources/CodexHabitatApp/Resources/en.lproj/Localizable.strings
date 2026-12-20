@@ -633,3 +633,11 @@
 "XP" = "XP";
 "Yum! Energy +18% · +50 XP" = "Yum! Energy +18% · +50 XP";
 "Zero bugs today!" = "Zero bugs today!";
+"Reset defaults" = "Reset defaults";
+"Move up" = "Move up";
+"Move down" = "Move down";
+"Timer durations" = "Timer durations";
+"Focus duration" = "Focus duration";
+"Rest duration" = "Rest duration";
+"Countdown duration" = "Countdown duration";
+"%d min" = "%d min";

@@ -56,6 +56,9 @@ public struct HabitatSettings: Codable, Equatable, Sendable {
     public var onboardingCompleted: Bool
     public var favoriteThemeIDs: [String]
     public var recentThemeIDs: [String]
+    public var pomodoroFocusMinutes: Int
+    public var pomodoroRestMinutes: Int
+    public var countdownMinutes: Int
 
     public static let `default` = HabitatSettings(
         schemaVersion: currentSchemaVersion,
@@ -73,7 +76,10 @@ public struct HabitatSettings: Codable, Equatable, Sendable {
         bridgeThemeID: nil,
         onboardingCompleted: false,
         favoriteThemeIDs: [],
-        recentThemeIDs: []
+        recentThemeIDs: [],
+        pomodoroFocusMinutes: 25,
+        pomodoroRestMinutes: 5,
+        countdownMinutes: 15
     )
 
     public init(
@@ -92,7 +98,10 @@ public struct HabitatSettings: Codable, Equatable, Sendable {
         bridgeThemeID: String? = nil,
         onboardingCompleted: Bool = false,
         favoriteThemeIDs: [String] = [],
-        recentThemeIDs: [String] = []
+        recentThemeIDs: [String] = [],
+        pomodoroFocusMinutes: Int = 25,
+        pomodoroRestMinutes: Int = 5,
+        countdownMinutes: Int = 15
     ) {
         self.schemaVersion = schemaVersion
         self.selectedPetID = selectedPetID
@@ -110,6 +119,9 @@ public struct HabitatSettings: Codable, Equatable, Sendable {
         self.onboardingCompleted = onboardingCompleted
         self.favoriteThemeIDs = favoriteThemeIDs
         self.recentThemeIDs = recentThemeIDs
+        self.pomodoroFocusMinutes = min(max(pomodoroFocusMinutes, 1), 120)
+        self.pomodoroRestMinutes = min(max(pomodoroRestMinutes, 1), 60)
+        self.countdownMinutes = min(max(countdownMinutes, 1), 180)
     }
 
     public init(from decoder: any Decoder) throws {
@@ -175,5 +187,20 @@ public struct HabitatSettings: Codable, Equatable, Sendable {
             [String].self,
             forKey: .recentThemeIDs
         ) ?? []
+        pomodoroFocusMinutes = min(max(
+            try container.decodeIfPresent(Int.self, forKey: .pomodoroFocusMinutes)
+                ?? defaults.pomodoroFocusMinutes,
+            1
+        ), 120)
+        pomodoroRestMinutes = min(max(
+            try container.decodeIfPresent(Int.self, forKey: .pomodoroRestMinutes)
+                ?? defaults.pomodoroRestMinutes,
+            1
+        ), 60)
+        countdownMinutes = min(max(
+            try container.decodeIfPresent(Int.self, forKey: .countdownMinutes)
+                ?? defaults.countdownMinutes,
+            1
+        ), 180)
     }
 }

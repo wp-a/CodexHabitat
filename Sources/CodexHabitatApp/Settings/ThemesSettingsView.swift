@@ -947,25 +947,29 @@ struct ThemeChoiceCard: View {
                     HStack(spacing: 6) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(L10n.text(theme.name))
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.system(size: 12.5, weight: .semibold))
                                 .lineLimit(2)
                                 .frame(height: 28, alignment: .topLeading)
                             HStack(spacing: 5) {
                                 Text(L10n.text(theme.styleFamily.libraryTitle))
                                     .lineLimit(1)
+                                Spacer(minLength: 2)
                                 if isActiveInHabitat {
-                                    Image(systemName: "macwindow")
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .font(.system(size: 10.5, weight: .semibold))
+                                        .foregroundStyle(Color.accentColor)
                                         .help(L10n.text("Active in Habitat"))
                                 }
                                 if isActiveInCodex {
                                     Image(systemName: "paintbrush.fill")
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .foregroundStyle(.green)
                                         .help(L10n.text("Active in Codex"))
                                 }
                             }
-                            .font(.system(size: 9, weight: .medium))
+                            .font(.system(size: 9.5, weight: .medium))
                             .foregroundStyle(.secondary)
                         }
-                        Spacer()
                     }
                     .padding(.horizontal, 10)
                     .frame(height: 46)
@@ -1009,13 +1013,19 @@ struct ThemeChoiceCard: View {
                ) {
                 Button(action: favoriteAction) {
                     Image(systemName: isFavorite ? "star.fill" : "star")
-                        .frame(width: 24, height: 24)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(isFavorite ? Color.yellow : Color.white.opacity(0.92))
+                        .frame(width: 26, height: 26)
+                        .background(Color.black.opacity(0.50), in: Circle())
+                        .overlay {
+                            Circle()
+                                .strokeBorder(Color.white.opacity(0.20), lineWidth: 0.8)
+                        }
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .buttonStyle(.plain)
                 .help(L10n.text(isFavorite ? "Remove from Favorites" : "Add to Favorites"))
                 .accessibilityLabel(L10n.text(isFavorite ? "Remove from Favorites" : "Add to Favorites"))
-                .padding(7)
+                .padding(8)
             }
         }
         .onHover { isHovered = $0 }
